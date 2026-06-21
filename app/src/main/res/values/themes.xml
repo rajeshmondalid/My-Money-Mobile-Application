@@ -3,14 +3,15 @@
     <style name="Theme.MyMoney" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/logo_green</item>
         <item name="android:statusBarColor">@color/logo_green</item>
+        <!-- Set window background to white for logo visibility -->
+        <item name="android:windowBackground">@color/white</item>
     </style>
 
     <style name="Theme.MyMoney.SplashScreen" parent="Theme.SplashScreen">
+        <!-- White background for splash screen to ensure logo is clearly visible -->
         <item name="windowSplashScreenBackground">@color/white</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/my_money_no_bg</item>
         <item name="postSplashScreenTheme">@style/Theme.MyMoney</item>
-
-        <!-- Standard SplashScreen library attribute -->
         <item name="windowSplashScreenIconBackgroundColor">@color/white</item>
     </style>
 </resources>

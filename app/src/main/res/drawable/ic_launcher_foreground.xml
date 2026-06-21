@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Safe zone is inner 72dp. Setting to 60dp to be absolutely safe from cropping on all shapes. -->
     <item
         android:drawable="@drawable/my_money"
         android:gravity="center"

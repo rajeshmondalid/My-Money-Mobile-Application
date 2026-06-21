@@ -3,12 +3,15 @@
     <style name="Theme.MyMoney" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/logo_green</item>
         <item name="android:statusBarColor">@color/logo_green</item>
+        <!-- Keep start/auth background white even in dark mode for logo visibility as requested -->
+        <item name="android:windowBackground">@color/white</item>
     </style>
 
     <style name="Theme.MyMoney.SplashScreen" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/background_dark</item>
+        <!-- White background for splash screen for logo visibility -->
+        <item name="windowSplashScreenBackground">@color/white</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/my_money_no_bg</item>
         <item name="postSplashScreenTheme">@style/Theme.MyMoney</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/background_dark</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/white</item>
     </style>
 </resources>

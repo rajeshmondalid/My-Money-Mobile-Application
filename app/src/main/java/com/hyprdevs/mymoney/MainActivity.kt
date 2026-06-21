@@ -12,11 +12,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +58,11 @@ class MainActivity : FragmentActivity() {
             MyMoneyTheme {
                 val isAuthenticated by remember { isAuthenticatedState }
                 var isOnline by remember { mutableStateOf(isNetworkAvailable()) }
-                val startUrl = remember { intent.getStringExtra("url") ?: "https://money.hyprdevs.com" }
+                
+                val startUrl = remember { 
+                    val data: Uri? = intent?.data
+                    data?.toString() ?: intent.getStringExtra("url") ?: "https://money.hyprdevs.com"
+                }
 
                 fun triggerAuth() {
                     try {
@@ -70,15 +76,14 @@ class MainActivity : FragmentActivity() {
                                         Toast.makeText(this@MainActivity, "Auth error: $err", Toast.LENGTH_SHORT).show()
                                     }
                                 },
-                                onFailed = {}
+                                onFailed = {
+                                    // Button is available for manual retry
+                                }
                             )
                         } else {
-                            // Even if biometric is unavailable, we should technically use device credential (PIN/Pattern)
-                            // as set in the biometricHelper, but if all fails, we fallback for testing.
                             isAuthenticatedState.value = true 
                         }
                     } catch (e: Exception) {
-                        // On Android 16 Preview, if system components crash, we fallback to ensure user isn't locked out
                         isAuthenticatedState.value = true
                     }
                 }
@@ -89,10 +94,9 @@ class MainActivity : FragmentActivity() {
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    color = if (isAuthenticated) MaterialTheme.colorScheme.background else Color.White
                 ) {
                     if (isAuthenticated) {
-                        // WRAP EVERYTHING IN PADDING TO PREVENT SYSTEM BAR OVERLAP
                         Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
                             if (isOnline) {
                                 WebViewComponent(
@@ -111,16 +115,15 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                     } else {
-                        // ABSOLUTELY NO CROP AUTH SCREEN
+                        // FORCE WHITE BACKGROUND FOR LOGO VISIBILITY
                         Box(
-                            modifier = Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
+                            modifier = Modifier.fillMaxSize().background(Color.White).systemBarsPadding().padding(24.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                // USE CONTENTSCALE.FIT IN A FIXED RATIO BOX TO ENSURE ZERO CROPPING
                                 Box(modifier = Modifier.weight(1f, fill = false).fillMaxWidth()) {
                                     Image(
                                         painter = painterResource(id = R.drawable.my_money_no_bg),
@@ -130,30 +133,31 @@ class MainActivity : FragmentActivity() {
                                     )
                                 }
                                 
-                                Spacer(modifier = Modifier.height(32.dp))
+                                Spacer(modifier = Modifier.height(48.dp))
                                 
+                                // RE-AUTHENTICATION BUTTON ALWAYS AVAILABLE
                                 Button(
                                     onClick = { triggerAuth() },
                                     modifier = Modifier.fillMaxWidth().height(60.dp),
-                                    shape = MaterialTheme.shapes.medium
+                                    shape = MaterialTheme.shapes.medium,
+                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                                 ) {
                                     Text(
                                         "RE-AUTHENTICATE",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 1.sp
+                                        letterSpacing = 1.2.sp
                                     )
                                 }
                                 
                                 Spacer(modifier = Modifier.height(16.dp))
                                 
                                 Text(
-                                    text = "Authentication Required",
+                                    text = "Unlock your wallet to continue",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = Color.Gray
                                 )
                                 
-                                // Extra spacer at bottom to ensure it's not too close to nav bar
                                 Spacer(modifier = Modifier.height(32.dp))
                             }
                         }
