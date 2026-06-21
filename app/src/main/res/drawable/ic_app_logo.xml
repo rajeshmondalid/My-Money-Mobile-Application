@@ -1,0 +1,50 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+
+    <!-- Background Circle -->
+    <path
+        android:pathData="M144,144m-120,0a120,120 0,1 1,240 0a120,120 0,1 1,-240 0"
+        android:strokeWidth="4"
+        android:strokeColor="#1E9B4E" />
+
+    <!-- Wallet Shape -->
+    <path
+        android:fillColor="#132238"
+        android:pathData="M80,120h120c5.5,0 10,4.5 10,10v60c0,5.5 -4.5,10 -10,10h-120c-5.5,0 -10,-4.5 -10,-10v-60c0,-5.5 4.5,-10 10,-10z" />
+
+    <!-- Wallet Flap -->
+    <path
+        android:fillColor="#132238"
+        android:pathData="M170,140h35c2.8,0 5,2.2 5,5v20c0,2.8 -2.2,5 -5,5h-35c-2.8,0 -5,-2.2 -5,-5v-20c0,-2.8 2.2,-5 5,-5z" />
+
+    <!-- Flap Button -->
+    <path
+        android:fillColor="#1E9B4E"
+        android:pathData="M185,152.5m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+
+    <!-- Bar Chart -->
+    <path
+        android:fillColor="#1D8CF8"
+        android:pathData="M175,100h15v40h-15z" />
+    <path
+        android:fillColor="#1D8CF8"
+        android:pathData="M155,115h15v25h-15z" />
+    <path
+        android:fillColor="#1D8CF8"
+        android:pathData="M135,125h15v15h-15z" />
+
+    <!-- Arrow Up -->
+    <path
+        android:strokeWidth="5"
+        android:strokeColor="#1E9B4E"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M100,120l30,-30l20,15l40,-40" />
+    <path
+        android:fillColor="#1E9B4E"
+        android:pathData="M190,65h10v10l-10,-10z" />
+
+</vector>

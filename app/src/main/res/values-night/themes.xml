@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MyMoney" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/logo_green</item>
+        <item name="android:statusBarColor">@color/logo_green</item>
+    </style>
+
+    <style name="Theme.MyMoney.SplashScreen" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/background_dark</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/my_money_no_bg</item>
+        <item name="postSplashScreenTheme">@style/Theme.MyMoney</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/background_dark</item>
+    </style>
+</resources>
