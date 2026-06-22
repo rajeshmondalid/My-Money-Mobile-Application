@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -40,6 +41,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private val isAuthenticatedState = mutableStateOf(false)
+    private val authErrorMessage = mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -57,6 +59,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             MyMoneyTheme {
                 val isAuthenticated by remember { isAuthenticatedState }
+                val errorMessage by remember { authErrorMessage }
                 var isOnline by remember { mutableStateOf(isNetworkAvailable()) }
                 
                 val startUrl = remember { 
@@ -65,19 +68,25 @@ class MainActivity : FragmentActivity() {
                 }
 
                 fun triggerAuth() {
+                    authErrorMessage.value = null
                     try {
                         if (biometricHelper.isBiometricAvailable()) {
                             biometricHelper.showBiometricPrompt(
                                 activity = this@MainActivity,
-                                onSuccess = { isAuthenticatedState.value = true },
+                                onSuccess = { 
+                                    isAuthenticatedState.value = true 
+                                    authErrorMessage.value = null
+                                },
                                 onError = { code, err -> 
                                     if (code != androidx.biometric.BiometricPrompt.ERROR_USER_CANCELED && 
                                         code != androidx.biometric.BiometricPrompt.ERROR_NEGATIVE_BUTTON) {
-                                        Toast.makeText(this@MainActivity, "Auth error: $err", Toast.LENGTH_SHORT).show()
+                                        authErrorMessage.value = "Authentication Error: $err"
+                                    } else {
+                                        authErrorMessage.value = "Authentication Cancelled"
                                     }
                                 },
                                 onFailed = {
-                                    // Button is available for manual retry
+                                    authErrorMessage.value = "Authentication Failed. Please try again."
                                 }
                             )
                         } else {
@@ -115,7 +124,6 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                     } else {
-                        // FORCE WHITE BACKGROUND FOR LOGO VISIBILITY
                         Box(
                             modifier = Modifier.fillMaxSize().background(Color.White).systemBarsPadding().padding(24.dp),
                             contentAlignment = Alignment.Center
@@ -133,9 +141,19 @@ class MainActivity : FragmentActivity() {
                                     )
                                 }
                                 
-                                Spacer(modifier = Modifier.height(48.dp))
+                                Spacer(modifier = Modifier.height(24.dp))
+
+                                if (errorMessage != null) {
+                                    Text(
+                                        text = errorMessage!!,
+                                        color = Color.Red,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                }
                                 
-                                // RE-AUTHENTICATION BUTTON ALWAYS AVAILABLE
                                 Button(
                                     onClick = { triggerAuth() },
                                     modifier = Modifier.fillMaxWidth().height(60.dp),

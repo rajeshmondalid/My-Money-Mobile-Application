@@ -21,12 +21,12 @@ fun WebViewComponent(
     onFileChoose: (ValueCallback<Array<Uri>>?) -> Unit
 ) {
     var webView: WebView? by remember { mutableStateOf(null) }
+    var canGoBack by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = webView?.canGoBack() == true) {
+    BackHandler(enabled = canGoBack) {
         webView?.goBack()
     }
 
-    // Removed PullToRefreshBox to eliminate the reload icon/gesture
     AndroidView(
         factory = { context ->
             WebView(context).apply {
@@ -52,6 +52,9 @@ fun WebViewComponent(
                     mediaPlaybackRequiresUserGesture = false
                     mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                     cacheMode = WebSettings.LOAD_DEFAULT
+                    
+                    // IMPORTANT: Force links to open in the same window to maintain back history
+                    setSupportMultipleWindows(false)
                 }
 
                 webViewClient = object : WebViewClient() {
@@ -60,17 +63,16 @@ fun WebViewComponent(
                             super.onPageStarted(view, url, favicon)
                             onLoadingChange(true)
                             onProgressChange(5)
-                        } catch (e: Exception) {
-                            // Catch potential WebView crashes on Beta/Preview OS
-                        }
+                        } catch (e: Exception) {}
                     }
 
                     override fun onPageFinished(view: WebView?, url: String?) {
                         try {
                             super.onPageFinished(view, url)
                             onLoadingChange(false)
-                        } catch (e: Exception) {
-                        }
+                            // Update the back state whenever a page finishes loading
+                            canGoBack = view?.canGoBack() ?: false
+                        } catch (e: Exception) {}
                     }
 
                     override fun shouldOverrideUrlLoading(
@@ -80,8 +82,10 @@ fun WebViewComponent(
                         val requestUrl = request?.url?.toString() ?: return false
                         return if (requestUrl.startsWith("http://") || requestUrl.startsWith("https://")) {
                             if (requestUrl.contains("money.hyprdevs.com")) {
+                                // For internal links, stay in app and same window
                                 false
                             } else {
+                                // For external links, open in browser
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(requestUrl)))
                                 true
                             }
