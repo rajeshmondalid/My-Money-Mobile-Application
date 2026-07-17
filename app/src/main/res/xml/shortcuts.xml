@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_expense"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_add"
+        android:shortcutShortLabel="@string/add_expense"
+        android:shortcutLongLabel="@string/add_expense_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.hyprdevs.mymoney"
+            android:targetClass="com.hyprdevs.mymoney.MainActivity"
+            android:data="https://money.hyprdevs.com/expenses/create" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_income"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_add"
+        android:shortcutShortLabel="@string/add_income"
+        android:shortcutLongLabel="@string/add_income_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.hyprdevs.mymoney"
+            android:targetClass="com.hyprdevs.mymoney.MainActivity"
+            android:data="https://money.hyprdevs.com/incomes/create" />
+    </shortcut>
+</shortcuts>

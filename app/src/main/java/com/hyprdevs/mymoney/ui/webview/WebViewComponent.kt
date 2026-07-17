@@ -1,16 +1,26 @@
 package com.hyprdevs.mymoney.ui.webview
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.view.ViewGroup
 import android.webkit.*
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -20,16 +30,30 @@ fun WebViewComponent(
     onLoadingChange: (Boolean) -> Unit,
     onFileChoose: (ValueCallback<Array<Uri>>?) -> Unit
 ) {
+    val context = LocalContext.current
     var webView: WebView? by remember { mutableStateOf(null) }
     var canGoBack by remember { mutableStateOf(false) }
+
+    // Permission launcher for Notifications (Android 13+)
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 
     BackHandler(enabled = canGoBack) {
         webView?.goBack()
     }
 
     AndroidView(
-        factory = { context ->
-            WebView(context).apply {
+        factory = { ctx ->
+            WebView(ctx).apply {
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
@@ -53,8 +77,12 @@ fun WebViewComponent(
                     mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                     cacheMode = WebSettings.LOAD_DEFAULT
                     
-                    // IMPORTANT: Force links to open in the same window to maintain back history
+                    userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+                    
                     setSupportMultipleWindows(false)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        safeBrowsingEnabled = true
+                    }
                 }
 
                 webViewClient = object : WebViewClient() {
@@ -70,8 +98,32 @@ fun WebViewComponent(
                         try {
                             super.onPageFinished(view, url)
                             onLoadingChange(false)
-                            // Update the back state whenever a page finishes loading
                             canGoBack = view?.canGoBack() ?: false
+                            
+                            // 3. Dynamic Theme Syncing
+                            // Extract theme color from website (requires meta tag 'theme-color')
+                            view?.evaluateJavascript(
+                                "(function() { " +
+                                "var meta = document.querySelector('meta[name=\"theme-color\"]');" +
+                                "return meta ? meta.content : null;" +
+                                "})()"
+                            ) { colorStr ->
+                                if (colorStr != null && colorStr != "null" && colorStr.isNotEmpty()) {
+                                    try {
+                                        val cleanColor = colorStr.replace("\"", "")
+                                        val colorInt = android.graphics.Color.parseColor(cleanColor)
+                                        val activity = context as? Activity
+                                        activity?.window?.let { window ->
+                                            window.statusBarColor = colorInt
+                                            window.navigationBarColor = colorInt
+                                            // Adjust icons contrast
+                                            val isDark = (0.299 * android.graphics.Color.red(colorInt) + 0.587 * android.graphics.Color.green(colorInt) + 0.114 * android.graphics.Color.blue(colorInt)) < 128
+                                            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !isDark
+                                            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !isDark
+                                        }
+                                    } catch (e: Exception) {}
+                                }
+                            }
                         } catch (e: Exception) {}
                     }
 
@@ -81,11 +133,9 @@ fun WebViewComponent(
                     ): Boolean {
                         val requestUrl = request?.url?.toString() ?: return false
                         return if (requestUrl.startsWith("http://") || requestUrl.startsWith("https://")) {
-                            if (requestUrl.contains("money.hyprdevs.com")) {
-                                // For internal links, stay in app and same window
+                            if (requestUrl.contains("money.hyprdevs.com") || requestUrl.contains("accounts.google.com")) {
                                 false
                             } else {
-                                // For external links, open in browser
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(requestUrl)))
                                 true
                             }
@@ -113,6 +163,10 @@ fun WebViewComponent(
                     ): Boolean {
                         onFileChoose(filePathCallback)
                         return true
+                    }
+
+                    override fun onPermissionRequest(request: PermissionRequest?) {
+                        request?.grant(request.resources)
                     }
                 }
 
