@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.HapticFeedbackConstants
 import android.view.WindowManager
 import android.webkit.ValueCallback
 import android.widget.Toast
@@ -21,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,7 +58,6 @@ class MainActivity : FragmentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         
-        // Splash screen only stays until the first auth attempt starts or is ready to show UI
         splashScreen.setKeepOnScreenCondition {
             !isSplashDismissed.value
         }
@@ -73,7 +74,6 @@ class MainActivity : FragmentActivity() {
             } else if (event == Lifecycle.Event.ON_RESUME) {
                 if (lastPausedTime > 0 && System.currentTimeMillis() - lastPausedTime > AUTO_LOCK_THRESHOLD) {
                     isAuthenticatedState.value = false
-                    // When auto-locking, we want to show the lock screen UI immediately
                     isSplashDismissed.value = true 
                 }
             }
@@ -89,8 +89,8 @@ class MainActivity : FragmentActivity() {
                 val isAuthenticated by remember { isAuthenticatedState }
                 val errorMessage by remember { authErrorMessage }
                 var isOnline by remember { mutableStateOf(isNetworkAvailable()) }
+                val view = LocalView.current
                 
-                // Deep link handling (Shortcuts)
                 val startUrl = remember { 
                     val data: Uri? = intent?.data
                     data?.toString() ?: intent.getStringExtra("url") ?: "https://money.hyprdevs.com"
@@ -98,7 +98,6 @@ class MainActivity : FragmentActivity() {
 
                 fun triggerAuth() {
                     authErrorMessage.value = null
-                    // Ensure splash is dismissed so user can see the retry button if auth fails/cancels
                     isSplashDismissed.value = true
                     
                     try {
@@ -108,6 +107,8 @@ class MainActivity : FragmentActivity() {
                                 onSuccess = { 
                                     isAuthenticatedState.value = true 
                                     authErrorMessage.value = null
+                                    // Haptic Feedback on Success
+                                    view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                                 },
                                 onError = { code, err -> 
                                     if (code != androidx.biometric.BiometricPrompt.ERROR_USER_CANCELED && 
@@ -119,6 +120,7 @@ class MainActivity : FragmentActivity() {
                                 },
                                 onFailed = {
                                     authErrorMessage.value = "Authentication Failed. Try again."
+                                    view.performHapticFeedback(HapticFeedbackConstants.REJECT)
                                 }
                             )
                         } else {
@@ -156,9 +158,13 @@ class MainActivity : FragmentActivity() {
                             }
                         }
                     } else {
-                        // LOCK SCREEN UI: White background, centered logo, and RE-AUTHENTICATE button
+                        // LOCK SCREEN UI (Doubles as Branded Privacy Screen)
                         Box(
-                            modifier = Modifier.fillMaxSize().background(Color.White).systemBarsPadding().padding(24.dp),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.White)
+                                .systemBarsPadding()
+                                .padding(24.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
@@ -188,13 +194,16 @@ class MainActivity : FragmentActivity() {
                                 }
                                 
                                 Button(
-                                    onClick = { triggerAuth() },
+                                    onClick = { 
+                                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                                        triggerAuth() 
+                                    },
                                     modifier = Modifier.fillMaxWidth().height(60.dp),
                                     shape = MaterialTheme.shapes.medium,
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                                 ) {
                                     Text(
-                                        "RE-AUTHENTICATE",
+                                        "UNLOCK WALLET",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold,
                                         letterSpacing = 1.2.sp
@@ -204,7 +213,7 @@ class MainActivity : FragmentActivity() {
                                 Spacer(modifier = Modifier.height(16.dp))
                                 
                                 Text(
-                                    text = "Tap to unlock your wallet",
+                                    text = "Secure authentication required",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.Gray
                                 )
