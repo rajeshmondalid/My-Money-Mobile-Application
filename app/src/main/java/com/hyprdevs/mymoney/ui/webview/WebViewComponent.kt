@@ -61,6 +61,20 @@ fun WebViewComponent(
                 
                 setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
                 
+                // Add JavaScript Interface for Native Sharing
+                addJavascriptInterface(object {
+                    @JavascriptInterface
+                    fun share(text: String) {
+                        val sendIntent: Intent = Intent().apply {
+                            action = Intent.ACTION_SEND
+                            putExtra(Intent.EXTRA_TEXT, text)
+                            type = "text/plain"
+                        }
+                        val shareIntent = Intent.createChooser(sendIntent, null)
+                        ctx.startActivity(shareIntent)
+                    }
+                }, "AndroidShare")
+
                 settings.apply {
                     javaScriptEnabled = true
                     domStorageEnabled = true
@@ -100,8 +114,25 @@ fun WebViewComponent(
                             onLoadingChange(false)
                             canGoBack = view?.canGoBack() ?: false
                             
-                            // 3. Dynamic Theme Syncing
-                            // Extract theme color from website (requires meta tag 'theme-color')
+                            // Inject polyfill for Web Share API to use our Native Bridge
+                            view?.evaluateJavascript(
+                                """
+                                if (navigator.share === undefined) {
+                                    navigator.share = function(data) {
+                                        if (data && (data.text || data.url)) {
+                                            var shareText = (data.title ? data.title + '\n' : '') + (data.text || '') + (data.url ? ' ' + data.url : '');
+                                            if (window.AndroidShare) {
+                                                window.AndroidShare.share(shareText);
+                                                return Promise.resolve();
+                                            }
+                                        }
+                                        return Promise.reject(new Error('Share failed'));
+                                    };
+                                }
+                                """.trimIndent(), null
+                            )
+
+                            // Dynamic Theme Syncing
                             view?.evaluateJavascript(
                                 "(function() { " +
                                 "var meta = document.querySelector('meta[name=\"theme-color\"]');" +
@@ -116,7 +147,6 @@ fun WebViewComponent(
                                         activity?.window?.let { window ->
                                             window.statusBarColor = colorInt
                                             window.navigationBarColor = colorInt
-                                            // Adjust icons contrast
                                             val isDark = (0.299 * android.graphics.Color.red(colorInt) + 0.587 * android.graphics.Color.green(colorInt) + 0.114 * android.graphics.Color.blue(colorInt)) < 128
                                             WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = !isDark
                                             WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = !isDark
@@ -132,6 +162,18 @@ fun WebViewComponent(
                         request: WebResourceRequest?
                     ): Boolean {
                         val requestUrl = request?.url?.toString() ?: return false
+                        
+                        // Handle WhatsApp/Intent links which are common for sharing
+                        if (requestUrl.startsWith("whatsapp://") || requestUrl.startsWith("intent://") || requestUrl.startsWith("mailto:")) {
+                            try {
+                                val intent = Intent.parseUri(requestUrl, Intent.URI_INTENT_SCHEME)
+                                context.startActivity(intent)
+                                return true
+                            } catch (e: Exception) {
+                                return false
+                            }
+                        }
+
                         return if (requestUrl.startsWith("http://") || requestUrl.startsWith("https://")) {
                             if (requestUrl.contains("money.hyprdevs.com") || requestUrl.contains("accounts.google.com")) {
                                 false

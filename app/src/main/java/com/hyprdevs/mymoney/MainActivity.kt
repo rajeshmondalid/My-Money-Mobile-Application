@@ -52,7 +52,7 @@ class MainActivity : FragmentActivity() {
     
     // Auto-lock timer logic
     private var lastPausedTime: Long = 0
-    private val AUTO_LOCK_THRESHOLD = 30_000L // 30 seconds
+    private val AUTO_LOCK_THRESHOLD = 600_000L // 10 minutes
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -62,7 +62,7 @@ class MainActivity : FragmentActivity() {
             !isSplashDismissed.value
         }
         
-        window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        // Removed FLAG_SECURE to allow screenshots
         enableEdgeToEdge()
 
         val biometricHelper = BiometricHelper(this)
