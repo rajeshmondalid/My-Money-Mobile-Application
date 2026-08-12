@@ -75,6 +75,8 @@ fun WebViewComponent(
                     }
                 }, "AndroidShare")
 
+
+
                 settings.apply {
                     javaScriptEnabled = true
                     domStorageEnabled = true
