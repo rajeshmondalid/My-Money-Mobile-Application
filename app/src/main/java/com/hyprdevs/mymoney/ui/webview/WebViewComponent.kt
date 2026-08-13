@@ -21,6 +21,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.fragment.app.FragmentActivity
+import com.hyprdevs.mymoney.utils.BiometricHelper
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -74,6 +76,31 @@ fun WebViewComponent(
                         ctx.startActivity(shareIntent)
                     }
                 }, "AndroidShare")
+
+                // Add JavaScript Interface for Biometric Authentication
+                addJavascriptInterface(object {
+                    @JavascriptInterface
+                    fun authenticateBiometric(action: String, payload: String) {
+                        val activity = ctx as? FragmentActivity
+                        activity?.runOnUiThread {
+                            BiometricHelper(ctx).showBiometricPrompt(
+                                activity = activity,
+                                title = "Authentication Required",
+                                subtitle = "Please verify your identity to continue",
+                                onSuccess = {
+                                    post {
+                                        evaluateJavascript(
+                                            "window.onBiometricSuccess('$action', '$payload')",
+                                            null
+                                        )
+                                    }
+                                },
+                                onError = { _, _ -> },
+                                onFailed = { }
+                            )
+                        }
+                    }
+                }, "AndroidBridge")
 
 
 
