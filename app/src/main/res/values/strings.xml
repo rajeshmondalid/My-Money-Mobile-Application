@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">My Money</string>
+    <string name="app_name">My Wallet</string>
     <string name="add_expense">Add Expense</string>
     <string name="add_income">Add Income</string>
     <string name="add_expense_long">Add a new expense</string>

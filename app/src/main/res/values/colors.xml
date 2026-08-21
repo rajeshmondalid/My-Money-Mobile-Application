@@ -11,4 +11,5 @@
 
     <color name="background_light">#F5F7FA</color>
     <color name="background_dark">#0B141F</color>
+    <color name="wallet_indigo">#5457EC</color>
 </resources>

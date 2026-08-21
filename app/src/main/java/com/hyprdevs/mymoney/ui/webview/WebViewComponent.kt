@@ -28,6 +28,7 @@ import com.hyprdevs.mymoney.utils.BiometricHelper
 @Composable
 fun WebViewComponent(
     url: String,
+    reloadTrigger: Int = 0,
     onProgressChange: (Int) -> Unit,
     onLoadingChange: (Boolean) -> Unit,
     onFileChoose: (ValueCallback<Array<Uri>>?) -> Unit
@@ -35,6 +36,12 @@ fun WebViewComponent(
     val context = LocalContext.current
     var webView: WebView? by remember { mutableStateOf(null) }
     var canGoBack by remember { mutableStateOf(false) }
+
+    LaunchedEffect(reloadTrigger) {
+        if (reloadTrigger > 0) {
+            webView?.reload()
+        }
+    }
 
     // Permission launcher for Notifications (Android 13+)
     val notificationPermissionLauncher = rememberLauncherForActivityResult(

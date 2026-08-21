@@ -15,8 +15,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.hyprdevs.mymoney.R
 
+import androidx.compose.foundation.isSystemInDarkTheme
+
 @Composable
 fun OfflineScreen(onRetry: () -> Unit) {
+    val isDarkMode = isSystemInDarkTheme()
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -26,7 +29,7 @@ fun OfflineScreen(onRetry: () -> Unit) {
             modifier = Modifier.padding(24.dp)
         ) {
             Image(
-                painter = painterResource(id = R.drawable.my_money_no_bg),
+                painter = painterResource(id = R.drawable.logo),
                 contentDescription = "App Logo",
                 modifier = Modifier
                     .fillMaxWidth(0.8f)

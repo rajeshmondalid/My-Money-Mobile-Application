@@ -1,17 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.MyMoney" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">@color/logo_green</item>
-        <item name="android:statusBarColor">@color/logo_green</item>
-        <!-- Keep start/auth background white even in dark mode for logo visibility as requested -->
-        <item name="android:windowBackground">@color/white</item>
+        <item name="colorPrimary">@color/wallet_indigo</item>
+        <item name="android:statusBarColor">@color/wallet_indigo</item>
+        <item name="android:windowBackground">@color/background_dark</item>
     </style>
 
     <style name="Theme.MyMoney.SplashScreen" parent="Theme.SplashScreen">
-        <!-- White background for splash screen for logo visibility -->
-        <item name="windowSplashScreenBackground">@color/white</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/my_money_no_bg</item>
+        <!-- Match splash background to app brand -->
+        <item name="windowSplashScreenBackground">@color/wallet_indigo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/logo</item>
         <item name="postSplashScreenTheme">@style/Theme.MyMoney</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/white</item>
     </style>
 </resources>

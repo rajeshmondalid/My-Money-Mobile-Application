@@ -16,9 +16,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = LogoGreen,
-    secondary = LogoNavy,
-    tertiary = LogoBlue,
+    primary = WalletIndigo,
+    secondary = WalletNavy,
+    tertiary = WalletGold,
     background = BackgroundDark,
     surface = SurfaceDark,
     onPrimary = White,
@@ -27,14 +27,14 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = LogoGreen,
-    secondary = LogoNavy,
-    tertiary = LogoBlue,
+    primary = WalletIndigo,
+    secondary = WalletNavy,
+    tertiary = WalletGold,
     background = BackgroundLight,
     surface = SurfaceLight,
     onPrimary = White,
-    onBackground = LogoNavy,
-    onSurface = LogoNavy
+    onBackground = WalletNavy,
+    onSurface = WalletNavy
 )
 
 @Composable
@@ -56,7 +56,7 @@ fun MyMoneyTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.primary.toArgb()
+            window.statusBarColor = colorScheme.background.toArgb()
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }

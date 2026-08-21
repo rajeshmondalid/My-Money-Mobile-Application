@@ -13,14 +13,22 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import com.hyprdevs.mymoney.ui.theme.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -47,8 +55,10 @@ class MainActivity : FragmentActivity() {
     }
 
     private val isAuthenticatedState = mutableStateOf(false)
-    private val isSplashDismissed = mutableStateOf(false)
+    private val isAuthTriggered = mutableStateOf(false)
     private val authErrorMessage = mutableStateOf<String?>(null)
+    private val isWebReadyState = mutableStateOf(false)
+    private val webViewReloadTrigger = mutableStateOf(0)
     
     // Auto-lock timer logic
     private var lastPausedTime: Long = 0
@@ -59,7 +69,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         
         splashScreen.setKeepOnScreenCondition {
-            !isSplashDismissed.value
+            !isAuthTriggered.value
         }
         
         // Removed FLAG_SECURE to allow screenshots
@@ -74,7 +84,7 @@ class MainActivity : FragmentActivity() {
             } else if (event == Lifecycle.Event.ON_RESUME) {
                 if (lastPausedTime > 0 && System.currentTimeMillis() - lastPausedTime > AUTO_LOCK_THRESHOLD) {
                     isAuthenticatedState.value = false
-                    isSplashDismissed.value = true 
+                    isAuthTriggered.value = true
                 }
             }
         })
@@ -87,6 +97,8 @@ class MainActivity : FragmentActivity() {
         setContent {
             MyMoneyTheme {
                 val isAuthenticated by remember { isAuthenticatedState }
+                val isWebReady by remember { isWebReadyState }
+                val reloadTrigger by remember { webViewReloadTrigger }
                 val errorMessage by remember { authErrorMessage }
                 var isOnline by remember { mutableStateOf(isNetworkAvailable()) }
                 val view = LocalView.current
@@ -98,7 +110,7 @@ class MainActivity : FragmentActivity() {
 
                 fun triggerAuth() {
                     authErrorMessage.value = null
-                    isSplashDismissed.value = true
+                    isAuthTriggered.value = true
                     
                     try {
                         if (biometricHelper.isBiometricAvailable()) {
@@ -107,7 +119,6 @@ class MainActivity : FragmentActivity() {
                                 onSuccess = { 
                                     isAuthenticatedState.value = true 
                                     authErrorMessage.value = null
-                                    // Haptic Feedback on Success
                                     view.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
                                 },
                                 onError = { code, err -> 
@@ -137,89 +148,47 @@ class MainActivity : FragmentActivity() {
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = if (isAuthenticated) MaterialTheme.colorScheme.background else Color.White
+                    color = MaterialTheme.colorScheme.background
                 ) {
-                    if (isAuthenticated) {
-                        Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-                            if (isOnline) {
-                                WebViewComponent(
-                                    url = startUrl,
-                                    onProgressChange = { },
-                                    onLoadingChange = { },
-                                    onFileChoose = { callback ->
-                                        filePathCallback = callback
-                                        fileChooserLauncher.launch("*/*")
-                                    }
-                                )
-                            } else {
-                                OfflineScreen(onRetry = {
-                                    isOnline = isNetworkAvailable()
-                                })
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        // 1. WebView (Always exists once authenticated but hidden until ready)
+                        if (isAuthenticated) {
+                            Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
+                                if (isOnline) {
+                                    WebViewComponent(
+                                        url = startUrl,
+                                        reloadTrigger = reloadTrigger,
+                                        onProgressChange = { },
+                                        onLoadingChange = { loading ->
+                                            if (!loading) {
+                                                isWebReadyState.value = true
+                                            }
+                                        },
+                                        onFileChoose = { callback ->
+                                            filePathCallback = callback
+                                            fileChooserLauncher.launch("*/*")
+                                        }
+                                    )
+                                } else {
+                                    OfflineScreen(onRetry = {
+                                        isOnline = isNetworkAvailable()
+                                    })
+                                }
                             }
                         }
-                    } else {
-                        // LOCK SCREEN UI (Doubles as Branded Privacy Screen)
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.White)
-                                .systemBarsPadding()
-                                .padding(24.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Box(modifier = Modifier.weight(1f, fill = false).fillMaxWidth()) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.my_money_no_bg),
-                                        contentDescription = "App Logo",
-                                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                                        contentScale = ContentScale.Fit
-                                    )
-                                }
-                                
-                                Spacer(modifier = Modifier.height(24.dp))
 
-                                if (errorMessage != null) {
-                                    Text(
-                                        text = errorMessage!!,
-                                        color = Color.Red,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Spacer(modifier = Modifier.height(16.dp))
+                        // 2. Loading / Auth / Transition Layer (Overlays the WebView)
+                        if (!isAuthenticated || !isWebReady) {
+                            LogoTransitionOverlay(
+                                isAuthenticated = isAuthenticated,
+                                isWebReady = isWebReady,
+                                errorMessage = errorMessage,
+                                onUnlockClick = { triggerAuth() },
+                                onRetryClick = {
+                                    webViewReloadTrigger.value++
+                                    isWebReadyState.value = false
                                 }
-                                
-                                Button(
-                                    onClick = { 
-                                        view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                                        triggerAuth() 
-                                    },
-                                    modifier = Modifier.fillMaxWidth().height(60.dp),
-                                    shape = MaterialTheme.shapes.medium,
-                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                                ) {
-                                    Text(
-                                        "UNLOCK WALLET",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = 1.2.sp
-                                    )
-                                }
-                                
-                                Spacer(modifier = Modifier.height(16.dp))
-                                
-                                Text(
-                                    text = "Secure authentication required",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.Gray
-                                )
-                                
-                                Spacer(modifier = Modifier.height(32.dp))
-                            }
+                            )
                         }
                     }
                 }
@@ -268,5 +237,151 @@ class MainActivity : FragmentActivity() {
                 || Build.PRODUCT.contains("vbox86p")
                 || Build.PRODUCT.contains("emulator")
                 || Build.PRODUCT.contains("simulator")
+    }
+}
+
+@Composable
+fun LogoTransitionOverlay(
+    isAuthenticated: Boolean,
+    isWebReady: Boolean,
+    errorMessage: String?,
+    onUnlockClick: () -> Unit,
+    onRetryClick: () -> Unit
+) {
+    val isDarkMode = isSystemInDarkTheme()
+    val scale = remember { Animatable(0.8f) }
+    val alpha = remember { Animatable(1f) }
+    var showRetryButton by remember { mutableStateOf(false) }
+    
+    // Continuous breathing animation while loading
+    val infiniteTransition = rememberInfiniteTransition(label = "breathing")
+    val breathingScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "scale"
+    )
+
+    // Timer for Retry Button
+    LaunchedEffect(isAuthenticated, isWebReady) {
+        if (isAuthenticated && !isWebReady) {
+            showRetryButton = false
+            kotlinx.coroutines.delay(10000) // 10 seconds
+            if (!isWebReady) {
+                showRetryButton = true
+            }
+        } else {
+            showRetryButton = false
+        }
+    }
+
+    // Handle initial entry animation
+    LaunchedEffect(Unit) {
+        scale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
+        )
+    }
+
+    // Handle fade out only when EVERYTHING is ready
+    LaunchedEffect(isAuthenticated, isWebReady) {
+        if (isAuthenticated && isWebReady) {
+            kotlinx.coroutines.delay(300) // Small buffer for smoothness
+            alpha.animateTo(0f, tween(600))
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .alpha(alpha.value)
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+            modifier = Modifier.padding(24.dp)
+        ) {
+            // Animated Logo
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(260.dp)
+                    .scale(if (isAuthenticated && !isWebReady) breathingScale else scale.value),
+                contentScale = ContentScale.Fit
+            )
+
+            if (!isAuthenticated) {
+                Spacer(modifier = Modifier.height(48.dp))
+                
+                if (errorMessage != null) {
+                    Text(
+                        text = errorMessage,
+                        color = Color.Red,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+
+                Button(
+                    onClick = { onUnlockClick() },
+                    modifier = Modifier.fillMaxWidth().height(60.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                ) {
+                    Text(
+                        "UNLOCK WALLET",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White
+                    )
+                }
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Secure authentication required",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (isDarkMode) Color.LightGray.copy(alpha = 0.7f) else Color.Gray
+                )
+            } else if (!isWebReady) {
+                // Loading state after auth
+                Spacer(modifier = Modifier.height(32.dp))
+                
+                if (showRetryButton) {
+                    OutlinedButton(
+                        onClick = { onRetryClick() },
+                        modifier = Modifier.fillMaxWidth(0.7f).height(50.dp),
+                        shape = MaterialTheme.shapes.medium,
+                        border = ButtonDefaults.outlinedButtonBorder.copy(brush = SolidColor(MaterialTheme.colorScheme.primary))
+                    ) {
+                        Text(
+                            "RETRY SYNCING",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                } else {
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(32.dp),
+                        strokeWidth = 3.dp
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = "Syncing your wallet...",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+                    )
+                }
+            }
+        }
     }
 }
