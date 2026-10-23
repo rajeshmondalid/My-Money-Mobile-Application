@@ -29,11 +29,11 @@ fun OfflineScreen(onRetry: () -> Unit) {
             modifier = Modifier.padding(24.dp)
         ) {
             Image(
-                painter = painterResource(id = R.drawable.logo),
+                painter = painterResource(id = R.drawable.logo_nobg),
                 contentDescription = "App Logo",
                 modifier = Modifier
-                    .fillMaxWidth(0.8f)
-                    .height(180.dp),
+                    .fillMaxWidth(0.85f)
+                    .heightIn(max = 280.dp),
                 contentScale = ContentScale.Fit
             )
             Spacer(modifier = Modifier.height(32.dp))

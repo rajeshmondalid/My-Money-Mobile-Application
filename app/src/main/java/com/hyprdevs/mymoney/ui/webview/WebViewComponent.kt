@@ -31,6 +31,7 @@ fun WebViewComponent(
     reloadTrigger: Int = 0,
     onProgressChange: (Int) -> Unit,
     onLoadingChange: (Boolean) -> Unit,
+    onError: (Boolean) -> Unit = {},
     onFileChoose: (ValueCallback<Array<Uri>>?) -> Unit
 ) {
     val context = LocalContext.current
@@ -69,6 +70,7 @@ fun WebViewComponent(
                 )
                 
                 setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
+                setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 
                 // Add JavaScript Interface for Native Sharing
                 addJavascriptInterface(object {
@@ -147,10 +149,9 @@ fun WebViewComponent(
                     override fun onPageFinished(view: WebView?, url: String?) {
                         try {
                             super.onPageFinished(view, url)
-                            onLoadingChange(false)
                             canGoBack = view?.canGoBack() ?: false
                             
-                            // Inject polyfill for Web Share API to use our Native Bridge
+                            // Inject polyfill for Web Share API
                             view?.evaluateJavascript(
                                 """
                                 if (navigator.share === undefined) {
@@ -193,13 +194,32 @@ fun WebViewComponent(
                         } catch (e: Exception) {}
                     }
 
+                    override fun onReceivedError(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                        error: WebResourceError?
+                    ) {
+                        super.onReceivedError(view, request, error)
+                        if (request?.isForMainFrame == true) {
+                            onError(true)
+                            onLoadingChange(false)
+                        }
+                    }
+
+                    override fun onReceivedSslError(
+                        view: WebView?,
+                        handler: SslErrorHandler?,
+                        error: android.net.http.SslError?
+                    ) {
+                        handler?.proceed()
+                    }
+
                     override fun shouldOverrideUrlLoading(
                         view: WebView?,
                         request: WebResourceRequest?
                     ): Boolean {
                         val requestUrl = request?.url?.toString() ?: return false
                         
-                        // Handle WhatsApp/Intent links which are common for sharing
                         if (requestUrl.startsWith("whatsapp://") || requestUrl.startsWith("intent://") || requestUrl.startsWith("mailto:")) {
                             try {
                                 val intent = Intent.parseUri(requestUrl, Intent.URI_INTENT_SCHEME)
@@ -211,7 +231,11 @@ fun WebViewComponent(
                         }
 
                         return if (requestUrl.startsWith("http://") || requestUrl.startsWith("https://")) {
-                            if (requestUrl.contains("money.hyprdevs.com") || requestUrl.contains("accounts.google.com")) {
+                            val isInternal = requestUrl.contains("hyprdevs.com") || 
+                                           requestUrl.contains("google.com") || 
+                                           requestUrl.contains("firebaseapp.com")
+                            
+                            if (isInternal) {
                                 false
                             } else {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(requestUrl)))
@@ -232,6 +256,9 @@ fun WebViewComponent(
                     override fun onProgressChanged(view: WebView?, newProgress: Int) {
                         super.onProgressChanged(view, newProgress)
                         onProgressChange(newProgress)
+                        if (newProgress >= 80) {
+                            onLoadingChange(false)
+                        }
                     }
 
                     override fun onShowFileChooser(

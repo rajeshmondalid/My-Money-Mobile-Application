@@ -1,5 +1,6 @@
 package com.hyprdevs.mymoney
 
+import android.app.Activity
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -22,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.core.view.WindowCompat
 import com.hyprdevs.mymoney.ui.theme.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -59,6 +61,7 @@ class MainActivity : FragmentActivity() {
     private val authErrorMessage = mutableStateOf<String?>(null)
     private val isWebReadyState = mutableStateOf(false)
     private val webViewReloadTrigger = mutableStateOf(0)
+    private val hasWebError = mutableStateOf(false)
     
     // Auto-lock timer logic
     private var lastPausedTime: Long = 0
@@ -104,8 +107,9 @@ class MainActivity : FragmentActivity() {
                 val view = LocalView.current
                 
                 val startUrl = remember { 
-                    val data: Uri? = intent?.data
-                    data?.toString() ?: intent.getStringExtra("url") ?: "https://money.hyprdevs.com"
+                    val intentUrl = intent.getStringExtra("url")
+                    val intentData = intent.data?.toString()
+                    intentData ?: intentUrl ?: "https://money.hyprdevs.com"
                 }
 
                 fun triggerAuth() {
@@ -153,8 +157,9 @@ class MainActivity : FragmentActivity() {
                     Box(modifier = Modifier.fillMaxSize()) {
                         // 1. WebView (Always exists once authenticated but hidden until ready)
                         if (isAuthenticated) {
-                            Box(modifier = Modifier.fillMaxSize().systemBarsPadding()) {
-                                if (isOnline) {
+                            Box(modifier = Modifier.fillMaxSize().systemBarsPadding().background(MaterialTheme.colorScheme.background)) {
+                                val hasError by remember { hasWebError }
+                                if (isOnline && !hasError) {
                                     WebViewComponent(
                                         url = startUrl,
                                         reloadTrigger = reloadTrigger,
@@ -164,6 +169,9 @@ class MainActivity : FragmentActivity() {
                                                 isWebReadyState.value = true
                                             }
                                         },
+                                        onError = { error ->
+                                            hasWebError.value = error
+                                        },
                                         onFileChoose = { callback ->
                                             filePathCallback = callback
                                             fileChooserLauncher.launch("*/*")
@@ -172,13 +180,27 @@ class MainActivity : FragmentActivity() {
                                 } else {
                                     OfflineScreen(onRetry = {
                                         isOnline = isNetworkAvailable()
+                                        hasWebError.value = false
+                                        webViewReloadTrigger.value++
+                                        isWebReadyState.value = false
                                     })
                                 }
                             }
                         }
 
                         // 2. Loading / Auth / Transition Layer (Overlays the WebView)
-                        if (!isAuthenticated || !isWebReady) {
+                        var showOverlay by remember { mutableStateOf(true) }
+
+                        LaunchedEffect(isAuthenticated, isWebReady) {
+                            if (isAuthenticated && isWebReady) {
+                                kotlinx.coroutines.delay(800) // Professional hold
+                                showOverlay = false
+                            } else {
+                                showOverlay = true
+                            }
+                        }
+
+                        if (showOverlay) {
                             LogoTransitionOverlay(
                                 isAuthenticated = isAuthenticated,
                                 isWebReady = isWebReady,
@@ -294,30 +316,45 @@ fun LogoTransitionOverlay(
         }
     }
 
+    // Ensure status/nav bar icons are dark on the white background in both Light and Dark mode
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.context as? Activity)?.window
+        window?.let {
+            it.statusBarColor = android.graphics.Color.WHITE
+            it.navigationBarColor = android.graphics.Color.WHITE
+            WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = true
+            WindowCompat.getInsetsController(it, view).isAppearanceLightNavigationBars = true
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .alpha(alpha.value)
-            .background(MaterialTheme.colorScheme.background),
+            .background(Color.White), // Always white background for fingerprint/login page in both Light and Dark mode!
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(24.dp)
+            modifier = Modifier
+                .padding(24.dp)
+                .systemBarsPadding()
         ) {
-            // Animated Logo
+            // App Opening / Login Logo (logo_nobg.png)
             Image(
-                painter = painterResource(id = R.drawable.logo),
-                contentDescription = null,
+                painter = painterResource(id = R.drawable.logo_nobg),
+                contentDescription = "My Wallet Logo",
                 modifier = Modifier
-                    .size(260.dp)
+                    .fillMaxWidth(0.85f)
+                    .heightIn(max = 320.dp)
                     .scale(if (isAuthenticated && !isWebReady) breathingScale else scale.value),
                 contentScale = ContentScale.Fit
             )
 
             if (!isAuthenticated) {
-                Spacer(modifier = Modifier.height(48.dp))
+                Spacer(modifier = Modifier.height(36.dp))
                 
                 if (errorMessage != null) {
                     Text(
@@ -348,7 +385,7 @@ fun LogoTransitionOverlay(
                 Text(
                     text = "Secure authentication required",
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isDarkMode) Color.LightGray.copy(alpha = 0.7f) else Color.Gray
+                    color = Color(0xFF666666)
                 )
             } else if (!isWebReady) {
                 // Loading state after auth

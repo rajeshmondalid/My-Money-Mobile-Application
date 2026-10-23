@@ -1,16 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.MyMoney" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/wallet_indigo</item>
-        <item name="android:statusBarColor">@color/wallet_indigo</item>
-        <!-- Set window background to white for logo visibility -->
+        <item name="colorPrimary">@color/wallet_primary</item>
+        <item name="android:statusBarColor">@color/wallet_primary</item>
         <item name="android:windowBackground">@color/background_light</item>
     </style>
 
     <style name="Theme.MyMoney.SplashScreen" parent="Theme.SplashScreen">
-        <!-- Match splash background to app brand -->
-        <item name="windowSplashScreenBackground">@color/wallet_indigo</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/logo</item>
+        <item name="windowSplashScreenBackground">@color/background_light</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/logo_nobg</item>
         <item name="postSplashScreenTheme">@style/Theme.MyMoney</item>
     </style>
 </resources>

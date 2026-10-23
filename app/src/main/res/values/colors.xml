@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Logo Based Theme Colors -->
-    <color name="logo_navy">#132238</color>
-    <color name="logo_green">#1E9B4E</color>
-    <color name="logo_blue">#1D8CF8</color>
+    <!-- Leather Wallet Logo Based Theme Colors -->
+    <color name="wallet_primary">#005CE6</color>
+    <color name="wallet_accent">#00C2FF</color>
+    <color name="wallet_gold">#FFB800</color>
+    <color name="wallet_deep">#0D192B</color>
 
-    <color name="primary">#1E9B4E</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
 
-    <color name="background_light">#F5F7FA</color>
-    <color name="background_dark">#0B141F</color>
-    <color name="wallet_indigo">#5457EC</color>
+    <color name="background_light">#FFFFFF</color>
+    <color name="background_dark">#0B1220</color>
+
+    <!-- Compatibility -->
+    <color name="wallet_indigo">#005CE6</color>
 </resources>

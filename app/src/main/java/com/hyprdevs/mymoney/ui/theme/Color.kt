@@ -2,15 +2,18 @@ package com.hyprdevs.mymoney.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// New Logo Based Theme Colors
-val WalletIndigo = Color(0xFF5457EC) // Primary blue from logo background
-val WalletNavy = Color(0xFF12143A)   // Dark navy from the card in logo
-val WalletGold = Color(0xFFFCAA2C)   // Gold from the coin in logo
+// Leather Wallet Logo Based Theme Colors
+val WalletBlue = Color(0xFF005CE6)      // Primary Blue
+val WalletCyan = Color(0xFF00C2FF)      // Accent Cyan
+val WalletGold = Color(0xFFFFB800)      // Rupee Coin Gold
+val WalletDeepNavy = Color(0xFF0D192B)  // Leather Navy
 
-val BackgroundLight = Color(0xFFF1F2FE)
-val BackgroundDark = Color(0xFF0B141F)
+val WalletIndigo = WalletBlue
+
+val BackgroundLight = Color(0xFFFFFFFF)
+val BackgroundDark = Color(0xFF0B1220)
 val SurfaceLight = Color(0xFFFFFFFF)
-val SurfaceDark = Color(0xFF12143A)
+val SurfaceDark = Color(0xFF131F33)
 
 val White = Color(0xFFFFFFFF)
 val Black = Color(0xFF000000)

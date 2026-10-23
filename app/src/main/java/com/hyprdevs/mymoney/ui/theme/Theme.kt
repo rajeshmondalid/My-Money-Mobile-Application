@@ -16,8 +16,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = WalletIndigo,
-    secondary = WalletNavy,
+    primary = WalletBlue,
+    secondary = WalletCyan,
     tertiary = WalletGold,
     background = BackgroundDark,
     surface = SurfaceDark,
@@ -27,14 +27,14 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = WalletIndigo,
-    secondary = WalletNavy,
+    primary = WalletBlue,
+    secondary = WalletCyan,
     tertiary = WalletGold,
     background = BackgroundLight,
     surface = SurfaceLight,
     onPrimary = White,
-    onBackground = WalletNavy,
-    onSurface = WalletNavy
+    onBackground = WalletDeepNavy,
+    onSurface = WalletDeepNavy
 )
 
 @Composable
