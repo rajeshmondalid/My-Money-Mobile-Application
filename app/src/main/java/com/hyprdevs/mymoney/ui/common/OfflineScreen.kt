@@ -29,7 +29,7 @@ fun OfflineScreen(onRetry: () -> Unit) {
             modifier = Modifier.padding(24.dp)
         ) {
             Image(
-                painter = painterResource(id = R.drawable.logo_nobg),
+                painter = painterResource(id = R.drawable.ic_wallet_logo),
                 contentDescription = "App Logo",
                 modifier = Modifier
                     .fillMaxWidth(0.85f)

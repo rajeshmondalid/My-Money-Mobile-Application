@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Top fold (Dark Green) -->
+    <path
+        android:fillColor="#004D36"
+        android:pathData="M95,190 C100,165 125,140 150,130 L345,70 C365,64 382,75 382,95 L382,130 L95,190 Z" />
+
+    <!-- Middle card/pocket (Bright Mint Green) -->
+    <path
+        android:fillColor="#4ADE80"
+        android:pathData="M185,145 C200,140 375,108 395,108 C415,108 425,122 425,140 L425,185 L180,210 Z" />
+
+    <!-- Main Wallet Body (Rich Green) -->
+    <path
+        android:fillColor="#006842"
+        android:pathData="M120,165 C95,165 80,185 80,210 L80,385 C80,412 102,432 130,432 L400,432 C428,432 450,412 450,385 L450,210 C450,185 435,165 410,165 Z" />
+
+    <!-- White 'W' Letter -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="30"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M135,235 L182,370 L228,260 L272,370 L318,218" />
+
+    <!-- Clasp Tab (White) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M390,260 L450,260 L450,350 L390,350 C365,350 345,330 345,305 C345,280 365,260 390,260 Z" />
+
+    <!-- Clasp Inner Circle (Green) -->
+    <path
+        android:fillColor="#00B871"
+        android:pathData="M390,305 m-18,0 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0" />
+
+</vector>

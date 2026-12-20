@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Leather Wallet Logo Based Theme Colors -->
-    <color name="wallet_primary">#005CE6</color>
-    <color name="wallet_accent">#00C2FF</color>
-    <color name="wallet_gold">#FFB800</color>
-    <color name="wallet_deep">#0D192B</color>
+    <!-- Green Wallet Logo Based Theme Colors -->
+    <color name="wallet_primary">#006842</color>
+    <color name="wallet_accent">#34D399</color>
+    <color name="wallet_gold">#00B871</color>
+    <color name="wallet_deep">#004D36</color>
 
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>

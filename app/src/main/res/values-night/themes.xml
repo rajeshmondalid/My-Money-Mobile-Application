@@ -8,7 +8,7 @@
 
     <style name="Theme.MyMoney.SplashScreen" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/background_dark</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/logo_nobg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_wallet_logo</item>
         <item name="postSplashScreenTheme">@style/Theme.MyMoney</item>
     </style>
 </resources>

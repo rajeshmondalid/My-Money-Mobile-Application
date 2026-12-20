@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
-import android.view.WindowManager
 import android.webkit.ValueCallback
 import android.widget.Toast
 import androidx.activity.compose.setContent
@@ -19,12 +18,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.core.view.WindowCompat
-import com.hyprdevs.mymoney.ui.theme.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -37,7 +33,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
@@ -342,9 +337,9 @@ fun LogoTransitionOverlay(
                 .padding(24.dp)
                 .systemBarsPadding()
         ) {
-            // App Opening / Login Logo (logo_nobg.png)
+            // App Opening / Login Logo (ic_wallet_logo)
             Image(
-                painter = painterResource(id = R.drawable.logo_nobg),
+                painter = painterResource(id = R.drawable.ic_wallet_logo),
                 contentDescription = "My Wallet Logo",
                 modifier = Modifier
                     .fillMaxWidth(0.85f)

@@ -25,6 +25,7 @@ The app uses the `androidx.biometric` library. It will automatically prompt for 
 The app requests the following permissions:
 - Internet & Network State
 - Camera (for uploads)
+- Microphone (for audio recording/voice features)
 - Biometric
 - Post Notifications (Android 13+)
 - Storage (for legacy download support)

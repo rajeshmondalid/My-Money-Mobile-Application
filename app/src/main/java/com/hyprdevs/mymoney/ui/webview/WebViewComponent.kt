@@ -49,6 +49,24 @@ fun WebViewComponent(
         ActivityResultContracts.RequestPermission()
     ) { _ -> }
 
+    // Pending Permission Request for WebChromeClient (Microphone, Camera, etc.)
+    var pendingPermissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
+
+    val webPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val currentRequest = pendingPermissionRequest
+        if (currentRequest != null) {
+            val allGranted = permissions.values.all { it }
+            if (allGranted) {
+                currentRequest.grant(currentRequest.resources)
+            } else {
+                currentRequest.deny()
+            }
+            pendingPermissionRequest = null
+        }
+    }
+
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -113,6 +131,11 @@ fun WebViewComponent(
 
 
 
+                CookieManager.getInstance().let { cm ->
+                    cm.setAcceptCookie(true)
+                    cm.setAcceptThirdPartyCookies(this, true)
+                }
+
                 settings.apply {
                     javaScriptEnabled = true
                     domStorageEnabled = true
@@ -128,6 +151,7 @@ fun WebViewComponent(
                     mediaPlaybackRequiresUserGesture = false
                     mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                     cacheMode = WebSettings.LOAD_DEFAULT
+                    setGeolocationEnabled(true)
                     
                     userAgentString = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
                     
@@ -220,7 +244,13 @@ fun WebViewComponent(
                     ): Boolean {
                         val requestUrl = request?.url?.toString() ?: return false
                         
-                        if (requestUrl.startsWith("whatsapp://") || requestUrl.startsWith("intent://") || requestUrl.startsWith("mailto:")) {
+                        if (requestUrl.startsWith("whatsapp://") || 
+                            requestUrl.startsWith("intent://") || 
+                            requestUrl.startsWith("mailto:") ||
+                            requestUrl.startsWith("tel:") ||
+                            requestUrl.startsWith("sms:") ||
+                            requestUrl.startsWith("digilocker://") ||
+                            requestUrl.startsWith("upi://")) {
                             try {
                                 val intent = Intent.parseUri(requestUrl, Intent.URI_INTENT_SCHEME)
                                 context.startActivity(intent)
@@ -230,24 +260,16 @@ fun WebViewComponent(
                             }
                         }
 
-                        return if (requestUrl.startsWith("http://") || requestUrl.startsWith("https://")) {
-                            val isInternal = requestUrl.contains("hyprdevs.com") || 
-                                           requestUrl.contains("google.com") || 
-                                           requestUrl.contains("firebaseapp.com")
-                            
-                            if (isInternal) {
-                                false
-                            } else {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(requestUrl)))
-                                true
-                            }
-                        } else {
-                            try {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(requestUrl)))
-                                true
-                            } catch (e: Exception) {
-                                false
-                            }
+                        if (requestUrl.startsWith("http://") || requestUrl.startsWith("https://")) {
+                            // Load all web links directly inside the app's WebView
+                            return false
+                        }
+
+                        return try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(requestUrl)))
+                            true
+                        } catch (e: Exception) {
+                            false
                         }
                     }
                 }
@@ -271,7 +293,35 @@ fun WebViewComponent(
                     }
 
                     override fun onPermissionRequest(request: PermissionRequest?) {
-                        request?.grant(request.resources)
+                        if (request == null) return
+
+                        val neededPermissions = mutableListOf<String>()
+                        for (resource in request.resources) {
+                            if (resource == PermissionRequest.RESOURCE_AUDIO_CAPTURE) {
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                    neededPermissions.add(Manifest.permission.RECORD_AUDIO)
+                                }
+                            }
+                            if (resource == PermissionRequest.RESOURCE_VIDEO_CAPTURE) {
+                                if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                                    neededPermissions.add(Manifest.permission.CAMERA)
+                                }
+                            }
+                        }
+
+                        if (neededPermissions.isNotEmpty()) {
+                            pendingPermissionRequest = request
+                            webPermissionLauncher.launch(neededPermissions.toTypedArray())
+                        } else {
+                            request.grant(request.resources)
+                        }
+                    }
+
+                    override fun onGeolocationPermissionsShowPrompt(
+                        origin: String?,
+                        callback: GeolocationPermissions.Callback?
+                    ) {
+                        callback?.invoke(origin, true, false)
                     }
                 }
 
